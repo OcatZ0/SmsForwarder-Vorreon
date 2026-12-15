@@ -6,7 +6,6 @@ import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
-import androidx.work.OutOfQuotaPolicy
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
@@ -27,9 +26,14 @@ class ForwardWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ct
         val phone = inputData.getString(KEY_PHONE) ?: return Result.failure()
         val message = inputData.getString(KEY_MESSAGE) ?: return Result.failure()
 
-        val code = withContext(Dispatchers.IO) { RelayClient.send(Settings(applicationContext), phone, message) }
-        val outcome = classifyStatus(code)
-        if (outcome == SendOutcome.RETRY && runAttemptCount < MAX_ATTEMPTS - 1) return Result.retry()
+        val isLastAttempt = runAttemptCount >= MAX_ATTEMPTS - 1
+        // Any crash must still end in a visible status, never a forever-PENDING entry.
+        val outcome = try {
+            classifyStatus(withContext(Dispatchers.IO) { RelayClient.send(Settings(applicationContext), phone, message) })
+        } catch (e: Exception) {
+            SendOutcome.RETRY
+        }
+        if (outcome == SendOutcome.RETRY && !isLastAttempt) return Result.retry()
 
         val status = when (outcome) {
             SendOutcome.SENT -> DestinationStatus.SENT
@@ -56,7 +60,6 @@ fun enqueueForward(ctx: Context, historyId: Long, phone: String, message: String
         ))
         .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
         .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 10, TimeUnit.SECONDS)
-        .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
         .build()
     WorkManager.getInstance(ctx).enqueue(request)
 }

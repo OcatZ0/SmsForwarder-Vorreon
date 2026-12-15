@@ -1,8 +1,10 @@
-using Microsoft.AspNetCore.RateLimiting;
+using System.Threading.RateLimiting;
+using Microsoft.Extensions.Options;
 using Serilog;
 using SmsRelay.Models.Settings;
 using SmsRelay.Services.Implementations;
 using SmsRelay.Services.Interfaces;
+using SmsRelay.Services.Utilities;
 
 var logPath = Path.Combine(
     Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
@@ -30,10 +32,14 @@ builder.Services.AddControllers();
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-    options.AddFixedWindowLimiter("forward", limiter =>
+    options.AddPolicy("forward", context =>
     {
-        limiter.PermitLimit = 60;
-        limiter.Window = TimeSpan.FromMinutes(1);
+        var token = context.RequestServices.GetRequiredService<IOptions<RelaySettings>>().Value.Token;
+        return RateLimitPartition.GetFixedWindowLimiter(RateLimitKey.For(context, token), _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 60,
+            Window = TimeSpan.FromMinutes(1),
+        });
     });
 });
 
