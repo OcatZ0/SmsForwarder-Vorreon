@@ -49,13 +49,15 @@ fun RuleSheet(onSave: (Rule) -> Unit, onDismiss: () -> Unit) {
     var phones by remember { mutableStateOf("") }
     var isActive by remember { mutableStateOf(true) }
     var isSubmitted by remember { mutableStateOf(false) }
+    var touched by remember { mutableStateOf(setOf<String>()) }
+    fun shows(field: String) = isSubmitted || field in touched
 
     val phoneLines = phones.lines().map { it.trim() }.filter { it.isNotEmpty() }
     val invalidPhones = phoneLines.filter { normalizePhone(it) == null }
-    val nameError = if (isSubmitted && name.isBlank()) "Nama wajib diisi" else null
-    val senderError = if (isSubmitted && sender.isBlank()) "Pengirim wajib diisi" else null
+    val nameError = if (shows("name") && name.isBlank()) "Nama wajib diisi" else null
+    val senderError = if (shows("sender") && sender.isBlank()) "Pengirim wajib diisi" else null
     val phoneError = when {
-        !isSubmitted -> null
+        !shows("phones") -> null
         phoneLines.isEmpty() -> "Minimal satu nomor tujuan"
         invalidPhones.isNotEmpty() -> "Nomor tidak valid: ${invalidPhones.joinToString(", ")}"
         else -> null
@@ -64,10 +66,10 @@ fun RuleSheet(onSave: (Rule) -> Unit, onDismiss: () -> Unit) {
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = DiscordColors.Panel) {
         Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 32.dp).verticalScroll(rememberScrollState())) {
             Text("Tambah Aturan", color = DiscordColors.Title, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 24.dp))
-            LabeledField("Nama", Icons.AutoMirrored.Filled.Label, "OTP Bank", name, { name = it }, nameError)
-            LabeledField("Pengirim mengandung", Icons.Filled.Person, "BCA", sender, { sender = it }, senderError)
+            LabeledField("Nama", Icons.AutoMirrored.Filled.Label, "OTP Bank", name, { name = it; touched = touched + "name" }, nameError)
+            LabeledField("Pengirim mengandung", Icons.Filled.Person, "BCA", sender, { sender = it; touched = touched + "sender" }, senderError)
             LabeledField("Kata kunci isi (opsional)", Icons.Filled.Search, "OTP", keyword, { keyword = it })
-            LabeledField("Nomor WA tujuan, satu per baris", Icons.Filled.Phone, "08xxxxxxxxxx", phones, { phones = it }, phoneError, singleLine = false)
+            LabeledField("Nomor WA tujuan, satu per baris", Icons.Filled.Phone, "08xxxxxxxxxx", phones, { phones = it; touched = touched + "phones" }, phoneError, singleLine = false)
             Row(Modifier.fillMaxWidth().padding(bottom = 24.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Aktif", color = DiscordColors.Text, modifier = Modifier.weight(1f))
                 Switch(

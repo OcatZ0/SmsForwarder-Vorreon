@@ -85,6 +85,7 @@ fun SettingsScreen() {
     var relayUrl by remember { mutableStateOf(settings.relayUrl) }
     var token by remember { mutableStateOf(settings.token) }
     var isSubmitted by remember { mutableStateOf(false) }
+    var touched by remember { mutableStateOf(setOf<String>()) }
     var testPhone by remember { mutableStateOf("") }
     var testResult by remember { mutableStateOf<String?>(null) }
     var isTesting by remember { mutableStateOf(false) }
@@ -99,8 +100,17 @@ fun SettingsScreen() {
         onPauseOrDispose {}
     }
 
-    val urlError = if (isSubmitted && !relayUrl.trim().startsWith("https://")) "URL harus diawali https://" else null
-    val tokenError = if (isSubmitted && token.isBlank()) "Token wajib diisi" else null
+    fun shows(field: String) = isSubmitted || field in touched
+    val urlProblem = when {
+        relayUrl.isBlank() -> "URL wajib diisi"
+        !relayUrl.trim().startsWith("https://") -> "URL harus diawali https://"
+        relayUrl.trim().length <= "https://".length || relayUrl.trim().contains(' ') -> "URL tidak valid"
+        else -> null
+    }
+    val tokenProblem = if (token.isBlank()) "Token wajib diisi" else null
+    val urlError = urlProblem.takeIf { shows("url") }
+    val tokenError = tokenProblem.takeIf { shows("token") }
+    val testPhoneError = if ("phone" in touched && normalizePhone(testPhone) == null) "Nomor tidak valid, contoh 08123456789" else null
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         SectionLabel("Izin SMS")
@@ -119,11 +129,11 @@ fun SettingsScreen() {
 
         SectionLabel("Relay")
         Card {
-            LabeledField("URL relay", Icons.Filled.Link, "https://sms-forwarder.vorreon.com", relayUrl, { relayUrl = it }, urlError)
-            LabeledField("Token perangkat", Icons.Filled.Key, "Token dari admin", token, { token = it }, tokenError, visualTransformation = PasswordVisualTransformation())
+            LabeledField("URL relay", Icons.Filled.Link, "https://sms-forwarder.vorreon.com", relayUrl, { relayUrl = it; touched = touched + "url" }, urlError)
+            LabeledField("Token perangkat", Icons.Filled.Key, "Token dari admin", token, { token = it; touched = touched + "token" }, tokenError, visualTransformation = PasswordVisualTransformation())
             PrimaryButton("Simpan", Icons.Filled.Save, {
                 isSubmitted = true
-                if (!relayUrl.trim().startsWith("https://") || token.isBlank()) return@PrimaryButton
+                if (urlProblem != null || tokenProblem != null) return@PrimaryButton
                 settings.relayUrl = relayUrl.trim()
                 settings.token = token.trim()
                 Toast.makeText(ctx, "Pengaturan disimpan", Toast.LENGTH_SHORT).show()
@@ -132,11 +142,11 @@ fun SettingsScreen() {
 
         SectionLabel("Tes")
         Card {
-            LabeledField("Nomor WA", Icons.Filled.Phone, "08xxxxxxxxxx", testPhone, { testPhone = it })
+            LabeledField("Nomor WA", Icons.Filled.Phone, "08xxxxxxxxxx", testPhone, { testPhone = it; touched = touched + "phone"; testResult = null }, testPhoneError)
             PrimaryButton("Kirim tes", Icons.AutoMirrored.Filled.Send, {
                 val phone = normalizePhone(testPhone)
                 if (phone == null) {
-                    testResult = "Nomor tidak valid"
+                    touched = touched + "phone"
                     return@PrimaryButton
                 }
                 isTesting = true
