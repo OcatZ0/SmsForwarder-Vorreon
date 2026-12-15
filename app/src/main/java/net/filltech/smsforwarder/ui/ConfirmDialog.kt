@@ -1,5 +1,13 @@
 package net.filltech.smsforwarder.ui
 
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.Icon
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -16,7 +24,9 @@ fun ConfirmDialog(title: String, message: String, confirmLabel: String, onConfir
         title = { Text(title, color = DiscordColors.Title) },
         text = { Text(message, color = DiscordColors.Text) },
         confirmButton = {
-            Button(onClick = onConfirm, colors = ButtonDefaults.buttonColors(containerColor = DiscordColors.Red, contentColor = DiscordColors.Title)) {
+            Button(onClick = onConfirm, shape = ControlShape, colors = ButtonDefaults.buttonColors(containerColor = DiscordColors.Red, contentColor = DiscordColors.Title)) {
+                Icon(Icons.Filled.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
                 Text(confirmLabel)
             }
         },

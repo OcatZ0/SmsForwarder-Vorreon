@@ -3,6 +3,7 @@ package net.filltech.smsforwarder.ui
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -16,6 +17,8 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import net.filltech.smsforwarder.ui.theme.DiscordColors
+
+val ControlShape = RoundedCornerShape(4.dp)
 
 @Composable
 fun SectionLabel(text: String) =
@@ -44,6 +47,7 @@ fun LabeledField(
             isError = error != null,
             visualTransformation = visualTransformation,
             modifier = Modifier.fillMaxWidth(),
+            shape = ControlShape,
             colors = TextFieldDefaults.colors(
                 focusedContainerColor = DiscordColors.Input,
                 unfocusedContainerColor = DiscordColors.Input,

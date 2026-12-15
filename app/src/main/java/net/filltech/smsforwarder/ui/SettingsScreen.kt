@@ -1,5 +1,13 @@
 package net.filltech.smsforwarder.ui
 
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.BatteryAlert
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Save
+import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Link
@@ -53,14 +61,19 @@ private fun Card(content: @Composable () -> Unit) =
     Column(Modifier.fillMaxWidth().padding(bottom = 24.dp).background(DiscordColors.Panel, RoundedCornerShape(8.dp)).padding(16.dp)) { content() }
 
 @Composable
-private fun PrimaryButton(label: String, onClick: () -> Unit, isLoading: Boolean = false) =
+private fun PrimaryButton(label: String, icon: ImageVector, onClick: () -> Unit, isLoading: Boolean = false) =
     Button(
         onClick = onClick,
         enabled = !isLoading,
         modifier = Modifier.fillMaxWidth().height(44.dp),
+        shape = ControlShape,
         colors = ButtonDefaults.buttonColors(containerColor = DiscordColors.Blurple, contentColor = DiscordColors.Title),
     ) {
-        if (isLoading) CircularProgressIndicator(Modifier.size(20.dp), color = DiscordColors.Title, strokeWidth = 2.dp) else Text(label)
+        if (isLoading) CircularProgressIndicator(Modifier.size(20.dp), color = DiscordColors.Title, strokeWidth = 2.dp) else {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(label)
+        }
     }
 
 @SuppressLint("BatteryLife")
@@ -98,7 +111,7 @@ fun SettingsScreen() {
             )
             if (!hasSmsPermission) {
                 Spacer(Modifier.height(12.dp))
-                PrimaryButton("Buka info aplikasi", {
+                PrimaryButton("Buka info aplikasi", Icons.Filled.Info, {
                     ctx.startActivity(Intent(AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}")))
                 })
             }
@@ -108,7 +121,7 @@ fun SettingsScreen() {
         Card {
             LabeledField("URL relay", Icons.Filled.Link, "https://sms-forwarder.vorreon.com", relayUrl, { relayUrl = it }, urlError)
             LabeledField("Token perangkat", Icons.Filled.Key, "Token dari admin", token, { token = it }, tokenError, visualTransformation = PasswordVisualTransformation())
-            PrimaryButton("Simpan", {
+            PrimaryButton("Simpan", Icons.Filled.Save, {
                 isSubmitted = true
                 if (!relayUrl.trim().startsWith("https://") || token.isBlank()) return@PrimaryButton
                 settings.relayUrl = relayUrl.trim()
@@ -120,7 +133,7 @@ fun SettingsScreen() {
         SectionLabel("Tes")
         Card {
             LabeledField("Nomor WA", Icons.Filled.Phone, "08xxxxxxxxxx", testPhone, { testPhone = it })
-            PrimaryButton("Kirim tes", {
+            PrimaryButton("Kirim tes", Icons.AutoMirrored.Filled.Send, {
                 val phone = normalizePhone(testPhone)
                 if (phone == null) {
                     testResult = "Nomor tidak valid"
@@ -149,7 +162,7 @@ fun SettingsScreen() {
             )
             if (!isBatteryExempt) {
                 Spacer(Modifier.height(12.dp))
-                PrimaryButton("Kecualikan", {
+                PrimaryButton("Kecualikan", Icons.Filled.BatteryAlert, {
                     ctx.startActivity(Intent(AndroidSettings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${ctx.packageName}")))
                 })
             }

@@ -1,5 +1,10 @@
 package net.filltech.smsforwarder.ui
 
+import androidx.compose.material.icons.filled.Save
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Label
 import androidx.compose.material.icons.filled.Person
@@ -78,8 +83,13 @@ fun RuleSheet(onSave: (Rule) -> Unit, onDismiss: () -> Unit) {
                     onSave(Rule(0, name.trim(), sender.trim(), keyword.trim(), phoneLines.mapNotNull(::normalizePhone).distinct(), isActive))
                 },
                 modifier = Modifier.fillMaxWidth().height(48.dp),
+                shape = ControlShape,
                 colors = ButtonDefaults.buttonColors(containerColor = DiscordColors.Blurple, contentColor = DiscordColors.Title),
-            ) { Text("Simpan") }
+            ) {
+                Icon(Icons.Filled.Save, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("Simpan")
+            }
             Spacer(Modifier.height(8.dp))
         }
     }
