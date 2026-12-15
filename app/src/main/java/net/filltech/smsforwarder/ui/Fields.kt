@@ -4,6 +4,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -48,6 +50,7 @@ fun LabeledField(
     error: String? = null,
     singleLine: Boolean = true,
     visualTransformation: VisualTransformation = VisualTransformation.None,
+    isPhone: Boolean = false,
 ) {
     Column(Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
         Row(verticalAlignment = Alignment.Top) {
@@ -56,7 +59,9 @@ fun LabeledField(
         }
         TextField(
             value = value,
-            onValueChange = onChange,
+            // Phone fields drop letters as they are typed or pasted.
+            onValueChange = { onChange(if (isPhone) it.filter { c -> c.isDigit() || c in " +-\n" } else it) },
+            keyboardOptions = if (isPhone) KeyboardOptions(keyboardType = KeyboardType.Phone) else KeyboardOptions.Default,
             singleLine = singleLine,
             leadingIcon = { Icon(icon, contentDescription = null) },
             placeholder = { Text(placeholder) },

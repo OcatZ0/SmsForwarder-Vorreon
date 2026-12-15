@@ -142,7 +142,7 @@ fun SettingsScreen() {
 
         SectionLabel("Tes")
         Card {
-            LabeledField("Nomor WA", "Nomor WhatsApp untuk menguji kiriman. Boleh diawali 08, 62, atau +62.", Icons.Filled.Phone, "08xxxxxxxxxx", testPhone, { testPhone = it; touched = touched + "phone"; testResult = null }, testPhoneError)
+            LabeledField("Nomor WA", "Nomor WhatsApp untuk menguji kiriman. Boleh diawali 08, 62, atau +62.", Icons.Filled.Phone, "08xxxxxxxxxx", testPhone, { testPhone = it; touched = touched + "phone"; testResult = null }, testPhoneError, isPhone = true)
             PrimaryButton("Kirim tes", Icons.AutoMirrored.Filled.Send, {
                 val phone = normalizePhone(testPhone)
                 if (phone == null) {

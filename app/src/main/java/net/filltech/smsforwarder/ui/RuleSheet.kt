@@ -69,7 +69,7 @@ fun RuleSheet(onSave: (Rule) -> Unit, onDismiss: () -> Unit) {
             LabeledField("Nama", "Nama bebas untuk mengenali aturan ini, misalnya OTP Bank.", Icons.AutoMirrored.Filled.Label, "OTP Bank", name, { name = it; touched = touched + "name" }, nameError)
             LabeledField("Pengirim mengandung", "SMS diteruskan bila nama atau nomor pengirim mengandung teks ini. Huruf besar-kecil tidak dibedakan.", Icons.Filled.Person, "BCA", sender, { sender = it; touched = touched + "sender" }, senderError)
             LabeledField("Kata kunci isi (opsional)", "Bila diisi, hanya SMS yang isinya mengandung kata ini yang diteruskan. Kosongkan untuk meneruskan semua SMS dari pengirim tadi.", Icons.Filled.Search, "OTP", keyword, { keyword = it })
-            LabeledField("Nomor WA tujuan, satu per baris", "Nomor WhatsApp penerima. Tulis satu nomor per baris, boleh diawali 08, 62, atau +62.", Icons.Filled.Phone, "08xxxxxxxxxx", phones, { phones = it; touched = touched + "phones" }, phoneError, singleLine = false)
+            LabeledField("Nomor WA tujuan, satu per baris", "Nomor WhatsApp penerima. Tulis satu nomor per baris, boleh diawali 08, 62, atau +62.", Icons.Filled.Phone, "08xxxxxxxxxx", phones, { phones = it; touched = touched + "phones" }, phoneError, singleLine = false, isPhone = true)
             Row(Modifier.fillMaxWidth().padding(bottom = 24.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Aktif", color = DiscordColors.Text, modifier = Modifier.weight(1f))
                 Switch(
