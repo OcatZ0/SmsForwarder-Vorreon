@@ -1,5 +1,10 @@
 package net.filltech.smsforwarder.ui
 
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.SystemUpdate
+import net.filltech.smsforwarder.core.isNewerVersion
+import net.filltech.smsforwarder.send.UpdateCheck
+import net.filltech.smsforwarder.send.UpdateClient
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.BatteryAlert
 import androidx.compose.material.icons.filled.Info
@@ -87,6 +92,9 @@ fun SettingsScreen() {
     var isSubmitted by remember { mutableStateOf(false) }
     var touched by remember { mutableStateOf(setOf<String>()) }
     var testPhone by remember { mutableStateOf("") }
+    val currentVersion = remember { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName ?: "0" }
+    var updateCheck by remember { mutableStateOf<UpdateCheck?>(null) }
+    var isCheckingUpdate by remember { mutableStateOf(false) }
     var testResult by remember { mutableStateOf<String?>(null) }
     var isTesting by remember { mutableStateOf(false) }
     val power = ctx.getSystemService(PowerManager::class.java)
@@ -162,6 +170,32 @@ fun SettingsScreen() {
                 }
             }, isLoading = isTesting)
             testResult?.let { Text(it, color = DiscordColors.Text, modifier = Modifier.padding(top = 12.dp)) }
+        }
+
+        SectionLabel("Aplikasi")
+        Card {
+            Text("Versi $currentVersion", color = DiscordColors.Text, modifier = Modifier.padding(bottom = 12.dp))
+            val found = updateCheck as? UpdateCheck.Found
+            if (found != null && isNewerVersion(found.release.tag, currentVersion)) {
+                Text("Versi ${found.release.tag} tersedia.", color = DiscordColors.Green, modifier = Modifier.padding(bottom = 12.dp))
+                PrimaryButton("Unduh ${found.release.tag}", Icons.Filled.Download, {
+                    ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(found.release.downloadUrl)))
+                })
+            } else {
+                PrimaryButton("Cek update", Icons.Filled.SystemUpdate, {
+                    isCheckingUpdate = true
+                    scope.launch {
+                        updateCheck = withContext(Dispatchers.IO) { UpdateClient.latest() }
+                        isCheckingUpdate = false
+                    }
+                }, isLoading = isCheckingUpdate)
+                when (updateCheck) {
+                    is UpdateCheck.Found -> "Sudah versi terbaru."
+                    UpdateCheck.NoRelease -> "Belum ada rilis."
+                    UpdateCheck.Failed -> "Gagal mengecek update. Periksa koneksi internet."
+                    null -> null
+                }?.let { Text(it, color = DiscordColors.Text, modifier = Modifier.padding(top = 12.dp)) }
+            }
         }
 
         SectionLabel("Baterai")

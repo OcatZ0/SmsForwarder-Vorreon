@@ -3,10 +3,21 @@ package net.filltech.smsforwarder.core
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CoreTest {
+    @Test fun isNewerVersion_compares() {
+        assertTrue(isNewerVersion("v1.0.1", "1.0.0"))
+        assertTrue(isNewerVersion("v1.10.0", "1.9.9"))
+        assertTrue(isNewerVersion("v2", "1.9.9"))
+        assertFalse(isNewerVersion("v1.0.0", "1.0.0"))
+        assertFalse(isNewerVersion("v1.0", "1.0.0"))
+        assertFalse(isNewerVersion("v0.9.0", "1.0.0"))
+    }
+
     @Test fun normalizePhone_formats() {
         assertEquals("6281234567890", normalizePhone("+62 812-3456-7890"))
         assertEquals("6281234567890", normalizePhone("081234567890"))
