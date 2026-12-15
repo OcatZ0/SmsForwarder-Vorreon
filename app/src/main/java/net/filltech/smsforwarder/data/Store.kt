@@ -3,6 +3,7 @@ package net.filltech.smsforwarder.data
 import android.content.Context
 import android.util.AtomicFile
 import java.io.File
+import java.io.FileNotFoundException
 import java.io.IOException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -34,9 +35,16 @@ object Store {
 
     private fun writeHistory(ctx: Context, history: List<HistoryEntry>) = write(ctx, "history.json", JsonCodec.historyToJson(history))
 
-    // A missing or unreadable file must never crash the SMS receiver, so it reads as empty.
-    private fun <T> read(ctx: Context, name: String, parse: (String) -> List<T>): List<T> =
-        runCatching { parse(String(AtomicFile(File(ctx.filesDir, name)).readFully())) }.getOrDefault(emptyList())
+    // Only a missing file means "empty". A file that fails to parse (for example after a format change) throws,
+    // so add/delete never overwrite it with a near-empty list and wipe the user's data.
+    private fun <T> read(ctx: Context, name: String, parse: (String) -> List<T>): List<T> {
+        val bytes = try {
+            AtomicFile(File(ctx.filesDir, name)).readFully()
+        } catch (e: FileNotFoundException) {
+            return emptyList()
+        }
+        return parse(String(bytes))
+    }
 
     // AtomicFile syncs to disk before replacing, so a power cut never leaves an empty file.
     private fun write(ctx: Context, name: String, json: String) {

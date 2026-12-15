@@ -27,10 +27,13 @@ class SmsReceiver : BroadcastReceiver() {
                     val destinations = matchDestinations(rules, sms.sender, sms.body)
                     if (destinations.isEmpty()) return@forEach
                     val historyId = System.nanoTime()
-                    Store.addHistory(ctx, HistoryEntry(historyId, sms.sender, sms.body, sms.timestamp, destinations.associateWith { DestinationStatus.PENDING }))
+                    // An unreadable history must not stop the forward itself.
+                    runCatching { Store.addHistory(ctx, HistoryEntry(historyId, sms.sender, sms.body, sms.timestamp, destinations.associateWith { DestinationStatus.PENDING })) }
                     val message = formatForward(sms.sender, sms.body, sms.timestamp, ZoneId.systemDefault())
                     destinations.forEach { enqueueForward(ctx, historyId, it, message) }
                 }
+            } catch (e: Exception) {
+                // Rules file unreadable: nothing can be matched, but the receiver must not crash the app.
             } finally {
                 pending.finish()
             }

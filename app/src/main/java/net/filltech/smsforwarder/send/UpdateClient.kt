@@ -14,6 +14,15 @@ sealed interface UpdateCheck {
     data object Failed : UpdateCheck
 }
 
+/** Picks the first .apk asset of a GitHub release; without one, falls back to the release page. */
+fun parseRelease(json: String): Release {
+    val o = JSONObject(json)
+    val assets = o.optJSONArray("assets")
+    val apk = (0 until (assets?.length() ?: 0)).map { assets!!.getJSONObject(it) }
+        .firstOrNull { it.optString("name").endsWith(".apk") }
+    return Release(o.getString("tag_name"), apk?.optString("browser_download_url") ?: o.getString("html_url"))
+}
+
 object UpdateClient {
     private const val LATEST_URL = "https://api.github.com/repos/OcatZ0/SmsForwarder-Vorreon/releases/latest"
 
@@ -24,13 +33,7 @@ object UpdateClient {
             conn.readTimeout = 15_000
             conn.setRequestProperty("Accept", "application/vnd.github+json")
             when (conn.responseCode) {
-                200 -> {
-                    val json = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
-                    val assets = json.optJSONArray("assets")
-                    val apk = (0 until (assets?.length() ?: 0)).map { assets!!.getJSONObject(it) }
-                        .firstOrNull { it.optString("name").endsWith(".apk") }
-                    UpdateCheck.Found(Release(json.getString("tag_name"), apk?.optString("browser_download_url") ?: json.getString("html_url")))
-                }
+                200 -> UpdateCheck.Found(parseRelease(conn.inputStream.bufferedReader().use { it.readText() }))
                 404 -> UpdateCheck.NoRelease
                 else -> UpdateCheck.Failed
             }

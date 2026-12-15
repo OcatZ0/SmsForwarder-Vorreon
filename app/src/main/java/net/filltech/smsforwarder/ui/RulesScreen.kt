@@ -1,5 +1,11 @@
 package net.filltech.smsforwarder.ui
 
+import android.widget.Toast
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.produceState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -40,16 +46,22 @@ import net.filltech.smsforwarder.ui.theme.DiscordColors
 fun RulesScreen() {
     val ctx = LocalContext.current
     val version by Store.changes.collectAsState()
-    val rules = remember(version) { Store.rules(ctx) }
+    // Read off the main thread so a write (fsync) in the worker never stalls a frame.
+    val rules by produceState<List<Rule>?>(null, version) { value = withContext(Dispatchers.IO) { runCatching { Store.rules(ctx) }.getOrDefault(emptyList()) } }
     var isAdding by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    fun save(action: () -> Unit) = scope.launch {
+        val isSaved = withContext(Dispatchers.IO) { runCatching(action).isSuccess }
+        if (!isSaved) Toast.makeText(ctx, "Gagal menyimpan: data aturan tidak terbaca", Toast.LENGTH_LONG).show()
+    }
     var toDelete by remember { mutableStateOf<Rule?>(null) }
 
     Box(Modifier.fillMaxSize()) {
-        if (rules.isEmpty()) {
+        if (rules?.isEmpty() == true) {
             Text("Belum ada aturan. Tekan + untuk menambah.", color = DiscordColors.Muted, modifier = Modifier.align(Alignment.Center))
         }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 12.dp)) {
-            items(rules, key = { it.id }) { rule ->
+            items(rules.orEmpty(), key = { it.id }) { rule ->
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Avatar(rule.senderPattern, statusColor = if (rule.isActive) DiscordColors.Green else DiscordColors.Muted)
                     Spacer(Modifier.width(16.dp))
@@ -75,14 +87,14 @@ fun RulesScreen() {
         ) { Icon(Icons.Filled.Add, contentDescription = "Tambah aturan") }
     }
 
-    if (isAdding) RuleSheet(onSave = { Store.addRule(ctx, it); isAdding = false }, onDismiss = { isAdding = false })
+    if (isAdding) RuleSheet(onSave = { rule -> save { Store.addRule(ctx, rule) }; isAdding = false }, onDismiss = { isAdding = false })
 
     toDelete?.let { rule ->
         ConfirmDialog(
             title = "Hapus aturan",
             message = "Aturan \"${rule.name}\" akan dihapus dan SMS dari pengirim ini tidak diteruskan lagi.",
             confirmLabel = "Hapus",
-            onConfirm = { Store.deleteRule(ctx, rule.id); toDelete = null },
+            onConfirm = { save { Store.deleteRule(ctx, rule.id) }; toDelete = null },
             onDismiss = { toDelete = null },
         )
     }

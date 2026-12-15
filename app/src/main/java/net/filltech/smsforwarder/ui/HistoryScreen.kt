@@ -1,5 +1,8 @@
 package net.filltech.smsforwarder.ui
 
+import androidx.compose.runtime.produceState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -56,7 +59,8 @@ private fun statusLabel(status: DestinationStatus) = when (status) {
 fun HistoryScreen() {
     val ctx = LocalContext.current
     val version by Store.changes.collectAsState()
-    val history = remember(version) { Store.history(ctx) }
+    // Read off the main thread so a write (fsync) in the worker never stalls a frame.
+    val history = produceState<List<HistoryEntry>?>(null, version) { value = withContext(Dispatchers.IO) { runCatching { Store.history(ctx) }.getOrDefault(emptyList()) } }.value ?: return
 
     if (history.isEmpty()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -8,15 +10,27 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "net.filltech.smsforwarder"
+        applicationId = "com.vorreon.smsforwarder"
         minSdk = 26
         targetSdk = 36
         versionCode = 1
         versionName = "1.0.0"
     }
 
+    // Release key lives outside the repo; its path and password are in local.properties (gitignored).
+    val localProps = Properties().apply { rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) } }
+    signingConfigs {
+        create("release") {
+            localProps.getProperty("releaseStoreFile")?.let { storeFile = file(it) }
+            storePassword = localProps.getProperty("releaseStorePassword")
+            keyAlias = localProps.getProperty("releaseKeyAlias")
+            keyPassword = localProps.getProperty("releaseKeyPassword")
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
