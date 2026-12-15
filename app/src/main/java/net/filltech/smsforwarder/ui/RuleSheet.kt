@@ -1,5 +1,10 @@
 package net.filltech.smsforwarder.ui
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Label
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -54,10 +59,10 @@ fun RuleSheet(onSave: (Rule) -> Unit, onDismiss: () -> Unit) {
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = DiscordColors.Panel) {
         Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 32.dp).verticalScroll(rememberScrollState())) {
             Text("Tambah Aturan", color = DiscordColors.Title, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 24.dp))
-            LabeledField("Nama", name, { name = it }, nameError)
-            LabeledField("Pengirim mengandung", sender, { sender = it }, senderError)
-            LabeledField("Kata kunci isi (opsional)", keyword, { keyword = it })
-            LabeledField("Nomor WA tujuan, satu per baris", phones, { phones = it }, phoneError, singleLine = false)
+            LabeledField("Nama", Icons.AutoMirrored.Filled.Label, "OTP Bank", name, { name = it }, nameError)
+            LabeledField("Pengirim mengandung", Icons.Filled.Person, "BCA", sender, { sender = it }, senderError)
+            LabeledField("Kata kunci isi (opsional)", Icons.Filled.Search, "OTP", keyword, { keyword = it })
+            LabeledField("Nomor WA tujuan, satu per baris", Icons.Filled.Phone, "08xxxxxxxxxx", phones, { phones = it }, phoneError, singleLine = false)
             Row(Modifier.fillMaxWidth().padding(bottom = 24.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Aktif", color = DiscordColors.Text, modifier = Modifier.weight(1f))
                 Switch(

@@ -1,5 +1,9 @@
 package net.filltech.smsforwarder.ui
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Key
+import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.Phone
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.pm.PackageManager
@@ -102,8 +106,8 @@ fun SettingsScreen() {
 
         SectionLabel("Relay")
         Card {
-            LabeledField("URL relay", relayUrl, { relayUrl = it }, urlError)
-            LabeledField("Token perangkat", token, { token = it }, tokenError, visualTransformation = PasswordVisualTransformation())
+            LabeledField("URL relay", Icons.Filled.Link, "https://sms-forwarder.vorreon.com", relayUrl, { relayUrl = it }, urlError)
+            LabeledField("Token perangkat", Icons.Filled.Key, "Token dari admin", token, { token = it }, tokenError, visualTransformation = PasswordVisualTransformation())
             PrimaryButton("Simpan", {
                 isSubmitted = true
                 if (!relayUrl.trim().startsWith("https://") || token.isBlank()) return@PrimaryButton
@@ -115,7 +119,7 @@ fun SettingsScreen() {
 
         SectionLabel("Tes")
         Card {
-            LabeledField("Nomor WA", testPhone, { testPhone = it })
+            LabeledField("Nomor WA", Icons.Filled.Phone, "08xxxxxxxxxx", testPhone, { testPhone = it })
             PrimaryButton("Kirim tes", {
                 val phone = normalizePhone(testPhone)
                 if (phone == null) {
