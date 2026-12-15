@@ -7,3 +7,4 @@ local.properties
 bin/
 obj/
 appsettings.Production.json
+.kotlin/

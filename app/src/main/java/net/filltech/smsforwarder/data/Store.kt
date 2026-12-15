@@ -1,7 +1,9 @@
 package net.filltech.smsforwarder.data
 
 import android.content.Context
+import android.util.AtomicFile
 import java.io.File
+import java.io.IOException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import net.filltech.smsforwarder.core.Rule
@@ -12,7 +14,7 @@ object Store {
     private val _changes = MutableStateFlow(0L)
     val changes: StateFlow<Long> = _changes
 
-    @Synchronized fun rules(ctx: Context): List<Rule> = read(ctx, "rules.json")?.let(JsonCodec::rulesFromJson) ?: emptyList()
+    @Synchronized fun rules(ctx: Context): List<Rule> = read(ctx, "rules.json", JsonCodec::rulesFromJson)
 
     @Synchronized fun addRule(ctx: Context, rule: Rule) =
         writeRules(ctx, rules(ctx) + rule.copy(id = System.currentTimeMillis()))
@@ -20,7 +22,7 @@ object Store {
     @Synchronized fun deleteRule(ctx: Context, id: Long) = writeRules(ctx, rules(ctx).filter { it.id != id })
 
     @Synchronized fun history(ctx: Context): List<HistoryEntry> =
-        read(ctx, "history.json")?.let(JsonCodec::historyFromJson) ?: emptyList()
+        read(ctx, "history.json", JsonCodec::historyFromJson)
 
     @Synchronized fun addHistory(ctx: Context, entry: HistoryEntry) =
         writeHistory(ctx, (listOf(entry) + history(ctx)).take(MAX_HISTORY))
@@ -32,13 +34,21 @@ object Store {
 
     private fun writeHistory(ctx: Context, history: List<HistoryEntry>) = write(ctx, "history.json", JsonCodec.historyToJson(history))
 
-    private fun read(ctx: Context, name: String): String? = File(ctx.filesDir, name).takeIf { it.exists() }?.readText()
+    // A missing or unreadable file must never crash the SMS receiver, so it reads as empty.
+    private fun <T> read(ctx: Context, name: String, parse: (String) -> List<T>): List<T> =
+        runCatching { parse(String(AtomicFile(File(ctx.filesDir, name)).readFully())) }.getOrDefault(emptyList())
 
-    // Write to a temp file then rename, so a crash mid-write never leaves a half-written rules file.
+    // AtomicFile syncs to disk before replacing, so a power cut never leaves an empty file.
     private fun write(ctx: Context, name: String, json: String) {
-        val tmp = File(ctx.filesDir, "$name.tmp")
-        tmp.writeText(json)
-        tmp.renameTo(File(ctx.filesDir, name))
+        val file = AtomicFile(File(ctx.filesDir, name))
+        val out = file.startWrite()
+        try {
+            out.write(json.toByteArray())
+            file.finishWrite(out)
+        } catch (e: IOException) {
+            file.failWrite(out)
+            throw e
+        }
         _changes.value = _changes.value + 1
     }
 }

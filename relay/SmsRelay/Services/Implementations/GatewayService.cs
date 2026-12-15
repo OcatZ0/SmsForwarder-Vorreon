@@ -29,10 +29,16 @@ public class GatewayService : IGatewayService
             using var response = await _httpClient.SendAsync(request, ct);
             return (int)response.StatusCode;
         }
-        catch (Exception ex) when (ex is HttpRequestException || (ex is TaskCanceledException && !ct.IsCancellationRequested))
+        catch (HttpRequestException ex)
         {
             _logger.LogWarning("Gateway unreachable: {Error}", ex.Message);
             return StatusCodes.Status503ServiceUnavailable;
+        }
+        catch (TaskCanceledException) when (!ct.IsCancellationRequested)
+        {
+            // The request was already sent and may have gone out, so the phone must not resend it.
+            _logger.LogWarning("Gateway did not answer within the timeout");
+            return StatusCodes.Status504GatewayTimeout;
         }
     }
 }

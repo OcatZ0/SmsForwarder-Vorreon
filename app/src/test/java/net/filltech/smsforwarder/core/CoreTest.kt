@@ -11,6 +11,7 @@ class CoreTest {
         assertEquals("6281234567890", normalizePhone("+62 812-3456-7890"))
         assertEquals("6281234567890", normalizePhone("081234567890"))
         assertEquals("6281234567890", normalizePhone("6281234567890"))
+        assertEquals("6281234567890", normalizePhone("62 0812 3456 7890"))
         assertNull(normalizePhone("0812"))
         assertNull(normalizePhone("12345678901"))
     }

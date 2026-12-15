@@ -1,6 +1,8 @@
 package net.filltech.smsforwarder.ui
 
+import android.Manifest
 import android.annotation.SuppressLint
+import android.content.pm.PackageManager
 import android.content.Intent
 import android.net.Uri
 import android.os.PowerManager
@@ -31,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -70,11 +73,33 @@ fun SettingsScreen() {
     var isTesting by remember { mutableStateOf(false) }
     val power = ctx.getSystemService(PowerManager::class.java)
     var isBatteryExempt by remember { mutableStateOf(power.isIgnoringBatteryOptimizations(ctx.packageName)) }
+    var hasSmsPermission by remember { mutableStateOf(false) }
+
+    // Both are changed in system screens, so re-read them each time the user comes back.
+    LifecycleResumeEffect(Unit) {
+        isBatteryExempt = power.isIgnoringBatteryOptimizations(ctx.packageName)
+        hasSmsPermission = ctx.checkSelfPermission(Manifest.permission.RECEIVE_SMS) == PackageManager.PERMISSION_GRANTED
+        onPauseOrDispose {}
+    }
 
     val urlError = if (isSubmitted && !relayUrl.trim().startsWith("https://")) "URL harus diawali https://" else null
     val tokenError = if (isSubmitted && token.isBlank()) "Token wajib diisi" else null
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
+        SectionLabel("Izin SMS")
+        Card {
+            Text(
+                if (hasSmsPermission) "Aplikasi boleh membaca SMS masuk." else "Izin baca SMS belum diberikan, tidak ada SMS yang diteruskan. Buka info aplikasi, izinkan setelan terbatas jika diminta, lalu beri izin SMS.",
+                color = if (hasSmsPermission) DiscordColors.Green else DiscordColors.Red,
+            )
+            if (!hasSmsPermission) {
+                Spacer(Modifier.height(12.dp))
+                PrimaryButton("Buka info aplikasi", {
+                    ctx.startActivity(Intent(AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}")))
+                })
+            }
+        }
+
         SectionLabel("Relay")
         Card {
             LabeledField("URL relay", relayUrl, { relayUrl = it }, urlError)
@@ -122,7 +147,6 @@ fun SettingsScreen() {
                 Spacer(Modifier.height(12.dp))
                 PrimaryButton("Kecualikan", {
                     ctx.startActivity(Intent(AndroidSettings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${ctx.packageName}")))
-                    isBatteryExempt = power.isIgnoringBatteryOptimizations(ctx.packageName)
                 })
             }
         }

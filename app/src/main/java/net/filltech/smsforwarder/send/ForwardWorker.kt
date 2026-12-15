@@ -10,6 +10,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import net.filltech.smsforwarder.core.SendOutcome
@@ -30,6 +31,8 @@ class ForwardWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ct
         // Any crash must still end in a visible status, never a forever-PENDING entry.
         val outcome = try {
             classifyStatus(withContext(Dispatchers.IO) { RelayClient.send(Settings(applicationContext), phone, message) })
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             SendOutcome.RETRY
         }
@@ -61,5 +64,6 @@ fun enqueueForward(ctx: Context, historyId: Long, phone: String, message: String
         .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
         .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 10, TimeUnit.SECONDS)
         .build()
-    WorkManager.getInstance(ctx).enqueue(request)
+    // Wait until WorkManager has stored the job, so the receiver cannot finish before it is saved.
+    WorkManager.getInstance(ctx).enqueue(request).result.get()
 }
