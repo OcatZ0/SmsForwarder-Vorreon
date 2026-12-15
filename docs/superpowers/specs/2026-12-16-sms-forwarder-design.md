@@ -24,6 +24,15 @@ Aplikasi internal Android: SMS masuk (misalnya OTP) diteruskan otomatis ke satu 
 - B. Android sebagai penerus, aturan di server dengan web admin. Lebih aman dan terpusat, tapi dua bagian. Tidak dipilih.
 - C. Aplikasi forwarder open-source + server. Tidak dipilih: pihak ketiga membaca OTP.
 
+## Update 2026-12-16: Vorreon, VM 122, nginx
+
+Menggantikan bagian relay di bawah. Aplikasi milik Vorreon, bukan Filltech, jadi tidak boleh memakai gateway atau CI/CD Filltech.
+
+- Gateway WhatsApp Baileys milik Vorreon sendiri di VM 122 (`127.0.0.1:6969`), session `sms-forwarder`.
+- Relay .NET dihapus (keputusan user). Penggantinya site nginx `deploy/nginx/sms-forwarder.conf` di VM 122: cek `Authorization: Bearer <token>` lewat map (satu baris per HP), sisipkan `x-api-key`, teruskan ke `/api/sessions/sms-forwarder/send`, batas 60/menit per IP, body maks 16 KB, 502 dari nginx sendiri (gateway mati) dijawab 503 supaya HP mencoba ulang.
+- Domain `sms-forwarder.vorreon.com`: A record ke `202.47.65.14`, NPM di FW (TLS), lalu VM 122 port 80.
+- Aplikasi: `applicationId` `com.vorreon.smsforwarder`, update lewat GitHub Release repo public `OcatZ0/SmsForwarder-Vorreon`, APK rilis ditandatangani kunci Vorreon (di luar repo).
+
 ## Decided
 - Platform Android saja, dipasang manual sebagai APK.
 - Tujuan selalu WhatsApp. HP -> relay `POST {relayUrl}/api/forward` -> gateway `POST http://127.0.0.1:6969/api/sessions/{SessionId}/send` (header `x-api-key`).

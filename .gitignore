@@ -4,7 +4,4 @@ local.properties
 .idea/
 *.iml
 .superpowers/
-bin/
-obj/
-appsettings.Production.json
 .kotlin/
