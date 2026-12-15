@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="SmsRelay.Tests/SmsRelay.Tests.csproj" />
+  <Project Path="SmsRelay/SmsRelay.csproj" />
+</Solution>
