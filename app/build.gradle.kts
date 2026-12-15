@@ -32,4 +32,5 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.activity:activity-compose:1.10.1")
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20180813")
 }
