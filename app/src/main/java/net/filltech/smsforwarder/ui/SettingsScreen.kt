@@ -129,8 +129,8 @@ fun SettingsScreen() {
 
         SectionLabel("Relay")
         Card {
-            LabeledField("URL relay", Icons.Filled.Link, "https://sms-forwarder.vorreon.com", relayUrl, { relayUrl = it; touched = touched + "url" }, urlError)
-            LabeledField("Token perangkat", Icons.Filled.Key, "Token dari admin", token, { token = it; touched = touched + "token" }, tokenError, visualTransformation = PasswordVisualTransformation())
+            LabeledField("URL relay", "Alamat server relay yang meneruskan pesan ke WhatsApp. Harus diawali https://.", Icons.Filled.Link, "https://sms-forwarder.vorreon.com", relayUrl, { relayUrl = it; touched = touched + "url" }, urlError)
+            LabeledField("Token perangkat", "Kode rahasia dari admin untuk HP ini. Dipakai relay untuk mengenali perangkat.", Icons.Filled.Key, "Token dari admin", token, { token = it; touched = touched + "token" }, tokenError, visualTransformation = PasswordVisualTransformation())
             PrimaryButton("Simpan", Icons.Filled.Save, {
                 isSubmitted = true
                 if (urlProblem != null || tokenProblem != null) return@PrimaryButton
@@ -142,7 +142,7 @@ fun SettingsScreen() {
 
         SectionLabel("Tes")
         Card {
-            LabeledField("Nomor WA", Icons.Filled.Phone, "08xxxxxxxxxx", testPhone, { testPhone = it; touched = touched + "phone"; testResult = null }, testPhoneError)
+            LabeledField("Nomor WA", "Nomor WhatsApp untuk menguji kiriman. Boleh diawali 08, 62, atau +62.", Icons.Filled.Phone, "08xxxxxxxxxx", testPhone, { testPhone = it; touched = touched + "phone"; testResult = null }, testPhoneError)
             PrimaryButton("Kirim tes", Icons.AutoMirrored.Filled.Send, {
                 val phone = normalizePhone(testPhone)
                 if (phone == null) {

@@ -14,6 +14,8 @@ class CoreTest {
         assertEquals("6281234567890", normalizePhone("62 0812 3456 7890"))
         assertNull(normalizePhone("0812"))
         assertNull(normalizePhone("12345678901"))
+        assertNull(normalizePhone("0895603512180bu"))
+        assertNull(normalizePhone("08a1234567890"))
     }
 
     @Test fun matchDestinations_dedupAndFilters() {

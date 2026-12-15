@@ -1,6 +1,8 @@
 package net.filltech.smsforwarder.core
 
 fun normalizePhone(input: String): String? {
+    // Only digits and common separators; anything else (letters) means a typo, not a number.
+    if (!input.all { it.isDigit() || it in " +-()." }) return null
     val digits = input.filter { it.isDigit() }
     val normalized = when {
         digits.startsWith("620") -> "62" + digits.drop(3)

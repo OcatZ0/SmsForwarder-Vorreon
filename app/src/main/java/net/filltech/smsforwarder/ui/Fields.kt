@@ -1,6 +1,19 @@
 package net.filltech.smsforwarder.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.PlainTooltip
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.rememberTooltipState
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -27,6 +40,7 @@ fun SectionLabel(text: String) =
 @Composable
 fun LabeledField(
     label: String,
+    info: String,
     icon: ImageVector,
     placeholder: String,
     value: String,
@@ -36,7 +50,10 @@ fun LabeledField(
     visualTransformation: VisualTransformation = VisualTransformation.None,
 ) {
     Column(Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
-        SectionLabel(label)
+        Row(verticalAlignment = Alignment.Top) {
+            SectionLabel(label)
+            InfoButton(info)
+        }
         TextField(
             value = value,
             onValueChange = onChange,
@@ -66,5 +83,24 @@ fun LabeledField(
             ),
         )
         if (error != null) Text(error, color = DiscordColors.Red, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun InfoButton(text: String) {
+    val state = rememberTooltipState(isPersistent = true)
+    val scope = rememberCoroutineScope()
+    TooltipBox(
+        positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(),
+        tooltip = { PlainTooltip(containerColor = DiscordColors.Bar, contentColor = DiscordColors.Text) { Text(text) } },
+        state = state,
+    ) {
+        Icon(
+            Icons.Outlined.Info,
+            contentDescription = "Info",
+            tint = DiscordColors.Muted,
+            modifier = Modifier.padding(start = 4.dp).size(16.dp).clickable { scope.launch { state.show() } },
+        )
     }
 }
