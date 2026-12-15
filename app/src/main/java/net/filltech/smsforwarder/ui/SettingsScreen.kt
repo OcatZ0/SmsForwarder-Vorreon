@@ -1,0 +1,130 @@
+package net.filltech.smsforwarder.ui
+
+import android.annotation.SuppressLint
+import android.content.Intent
+import android.net.Uri
+import android.os.PowerManager
+import android.provider.Settings as AndroidSettings
+import android.widget.Toast
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import net.filltech.smsforwarder.core.SendOutcome
+import net.filltech.smsforwarder.core.classifyStatus
+import net.filltech.smsforwarder.core.normalizePhone
+import net.filltech.smsforwarder.data.Settings
+import net.filltech.smsforwarder.send.RelayClient
+import net.filltech.smsforwarder.ui.theme.DiscordColors
+
+@Composable
+private fun Card(content: @Composable () -> Unit) =
+    Column(Modifier.fillMaxWidth().padding(bottom = 24.dp).background(DiscordColors.Panel, RoundedCornerShape(8.dp)).padding(16.dp)) { content() }
+
+@Composable
+private fun PrimaryButton(label: String, onClick: () -> Unit, isLoading: Boolean = false) =
+    Button(
+        onClick = onClick,
+        enabled = !isLoading,
+        modifier = Modifier.fillMaxWidth().height(44.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = DiscordColors.Blurple, contentColor = DiscordColors.Title),
+    ) {
+        if (isLoading) CircularProgressIndicator(Modifier.size(20.dp), color = DiscordColors.Title, strokeWidth = 2.dp) else Text(label)
+    }
+
+@SuppressLint("BatteryLife")
+@Composable
+fun SettingsScreen() {
+    val ctx = LocalContext.current
+    val settings = remember { Settings(ctx) }
+    val scope = rememberCoroutineScope()
+    var relayUrl by remember { mutableStateOf(settings.relayUrl) }
+    var token by remember { mutableStateOf(settings.token) }
+    var isSubmitted by remember { mutableStateOf(false) }
+    var testPhone by remember { mutableStateOf("") }
+    var testResult by remember { mutableStateOf<String?>(null) }
+    var isTesting by remember { mutableStateOf(false) }
+    val power = ctx.getSystemService(PowerManager::class.java)
+    var isBatteryExempt by remember { mutableStateOf(power.isIgnoringBatteryOptimizations(ctx.packageName)) }
+
+    val urlError = if (isSubmitted && !relayUrl.trim().startsWith("https://")) "URL harus diawali https://" else null
+    val tokenError = if (isSubmitted && token.isBlank()) "Token wajib diisi" else null
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
+        SectionLabel("Relay")
+        Card {
+            LabeledField("URL relay", relayUrl, { relayUrl = it }, urlError)
+            LabeledField("Token perangkat", token, { token = it }, tokenError, visualTransformation = PasswordVisualTransformation())
+            PrimaryButton("Simpan", {
+                isSubmitted = true
+                if (!relayUrl.trim().startsWith("https://") || token.isBlank()) return@PrimaryButton
+                settings.relayUrl = relayUrl.trim()
+                settings.token = token.trim()
+                Toast.makeText(ctx, "Pengaturan disimpan", Toast.LENGTH_SHORT).show()
+            })
+        }
+
+        SectionLabel("Tes")
+        Card {
+            LabeledField("Nomor WA", testPhone, { testPhone = it })
+            PrimaryButton("Kirim tes", {
+                val phone = normalizePhone(testPhone)
+                if (phone == null) {
+                    testResult = "Nomor tidak valid"
+                    return@PrimaryButton
+                }
+                isTesting = true
+                scope.launch {
+                    val code = withContext(Dispatchers.IO) { RelayClient.send(settings, phone, "Tes SMS Forwarder") }
+                    testResult = when (classifyStatus(code)) {
+                        SendOutcome.SENT -> "Terkirim"
+                        SendOutcome.QUEUED -> "Diantrekan gateway"
+                        SendOutcome.RETRY -> "Belum bisa terkirim (${code ?: "relay tidak terjangkau"}), akan dicoba ulang"
+                        SendOutcome.FAILED -> "Gagal (HTTP $code)"
+                    }
+                    isTesting = false
+                }
+            }, isLoading = isTesting)
+            testResult?.let { Text(it, color = DiscordColors.Text, modifier = Modifier.padding(top = 12.dp)) }
+        }
+
+        SectionLabel("Baterai")
+        Card {
+            Text(
+                if (isBatteryExempt) "Aplikasi dikecualikan dari optimasi baterai." else "Android bisa menunda pengiriman. Kecualikan aplikasi dari optimasi baterai.",
+                color = if (isBatteryExempt) DiscordColors.Green else DiscordColors.Yellow,
+            )
+            if (!isBatteryExempt) {
+                Spacer(Modifier.height(12.dp))
+                PrimaryButton("Kecualikan", {
+                    ctx.startActivity(Intent(AndroidSettings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${ctx.packageName}")))
+                    isBatteryExempt = power.isIgnoringBatteryOptimizations(ctx.packageName)
+                })
+            }
+        }
+    }
+}

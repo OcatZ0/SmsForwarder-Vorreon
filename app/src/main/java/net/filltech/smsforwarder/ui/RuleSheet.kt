@@ -1,0 +1,81 @@
+package net.filltech.smsforwarder.ui
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import net.filltech.smsforwarder.core.Rule
+import net.filltech.smsforwarder.core.normalizePhone
+import net.filltech.smsforwarder.ui.theme.DiscordColors
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun RuleSheet(onSave: (Rule) -> Unit, onDismiss: () -> Unit) {
+    var name by remember { mutableStateOf("") }
+    var sender by remember { mutableStateOf("") }
+    var keyword by remember { mutableStateOf("") }
+    var phones by remember { mutableStateOf("") }
+    var isActive by remember { mutableStateOf(true) }
+    var isSubmitted by remember { mutableStateOf(false) }
+
+    val phoneLines = phones.lines().map { it.trim() }.filter { it.isNotEmpty() }
+    val invalidPhones = phoneLines.filter { normalizePhone(it) == null }
+    val nameError = if (isSubmitted && name.isBlank()) "Nama wajib diisi" else null
+    val senderError = if (isSubmitted && sender.isBlank()) "Pengirim wajib diisi" else null
+    val phoneError = when {
+        !isSubmitted -> null
+        phoneLines.isEmpty() -> "Minimal satu nomor tujuan"
+        invalidPhones.isNotEmpty() -> "Nomor tidak valid: ${invalidPhones.joinToString(", ")}"
+        else -> null
+    }
+
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = DiscordColors.Panel) {
+        Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 32.dp).verticalScroll(rememberScrollState())) {
+            Text("Tambah Aturan", color = DiscordColors.Title, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 24.dp))
+            LabeledField("Nama", name, { name = it }, nameError)
+            LabeledField("Pengirim mengandung", sender, { sender = it }, senderError)
+            LabeledField("Kata kunci isi (opsional)", keyword, { keyword = it })
+            LabeledField("Nomor WA tujuan, satu per baris", phones, { phones = it }, phoneError, singleLine = false)
+            Row(Modifier.fillMaxWidth().padding(bottom = 24.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Aktif", color = DiscordColors.Text, modifier = Modifier.weight(1f))
+                Switch(
+                    checked = isActive,
+                    onCheckedChange = { isActive = it },
+                    colors = SwitchDefaults.colors(checkedTrackColor = DiscordColors.Green, checkedThumbColor = DiscordColors.Title),
+                )
+            }
+            Button(
+                onClick = {
+                    isSubmitted = true
+                    if (name.isBlank() || sender.isBlank() || phoneLines.isEmpty() || invalidPhones.isNotEmpty()) return@Button
+                    onSave(Rule(0, name.trim(), sender.trim(), keyword.trim(), phoneLines.mapNotNull(::normalizePhone).distinct(), isActive))
+                },
+                modifier = Modifier.fillMaxWidth().height(48.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = DiscordColors.Blurple, contentColor = DiscordColors.Title),
+            ) { Text("Simpan") }
+            Spacer(Modifier.height(8.dp))
+        }
+    }
+}
