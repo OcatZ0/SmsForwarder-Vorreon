@@ -95,7 +95,7 @@ fun RuleSheet(initial: Rule?, onSave: (Rule) -> Unit, onDismiss: () -> Unit) {
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     inboxSenders.forEach { s ->
                         SuggestionChip(
-                            onClick = { sender = s.address; touched = touched + "sender" },
+                            onClick = { sender = s.label; touched = touched + "sender" },
                             label = { Text(if (s.label == s.address) s.address else "${s.label} (${s.address})") },
                             shape = ControlShape,
                             colors = SuggestionChipDefaults.suggestionChipColors(labelColor = DiscordColors.Text),

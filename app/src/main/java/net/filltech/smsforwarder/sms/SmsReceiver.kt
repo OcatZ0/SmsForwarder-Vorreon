@@ -33,10 +33,11 @@ class SmsReceiver : BroadcastReceiver() {
                     val name = contactName(ctx, sms.sender)
                     val destinations = (matchDestinations(rules, sms.sender, sms.body) + name?.let { matchDestinations(rules, it, sms.body) }.orEmpty()).distinct()
                     if (destinations.isEmpty()) return@forEach
+                    val from = name?.let { "$it (${sms.sender})" } ?: sms.sender
                     val historyId = System.nanoTime()
                     // An unreadable history must not stop the forward itself.
-                    runCatching { Store.addHistory(ctx, HistoryEntry(historyId, sms.sender, sms.body, sms.timestamp, destinations.associateWith { DestinationStatus.PENDING })) }
-                    val message = formatForward(sms.sender, sms.body, sms.timestamp, ZoneId.systemDefault())
+                    runCatching { Store.addHistory(ctx, HistoryEntry(historyId, from, sms.body, sms.timestamp, destinations.associateWith { DestinationStatus.PENDING })) }
+                    val message = formatForward(from, sms.body, sms.timestamp, ZoneId.systemDefault())
                     destinations.forEach { enqueueForward(ctx, historyId, it, message) }
                 }
             } catch (e: Exception) {
