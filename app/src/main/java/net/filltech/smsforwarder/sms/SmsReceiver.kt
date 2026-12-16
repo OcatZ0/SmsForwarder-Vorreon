@@ -4,7 +4,10 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.provider.Telephony
+import java.time.Instant
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import net.filltech.smsforwarder.data.Settings
 import kotlin.concurrent.thread
 import net.filltech.smsforwarder.core.formatForward
 import net.filltech.smsforwarder.core.matchDestinations
@@ -22,9 +25,13 @@ class SmsReceiver : BroadcastReceiver() {
         val ctx = context.applicationContext
         thread {
             try {
+                val merged = mergeParts(parts)
+                merged.lastOrNull()?.let { Settings(ctx).lastSms = "${it.sender}, ${DateTimeFormatter.ofPattern("dd/MM HH:mm").format(Instant.ofEpochMilli(it.timestamp).atZone(ZoneId.systemDefault()))}" }
                 val rules = Store.rules(ctx)
-                mergeParts(parts).forEach { sms ->
-                    val destinations = matchDestinations(rules, sms.sender, sms.body)
+                merged.forEach { sms ->
+                    // The SMS app shows the contact name, so users often type that instead of the number.
+                    val name = contactName(ctx, sms.sender)
+                    val destinations = (matchDestinations(rules, sms.sender, sms.body) + name?.let { matchDestinations(rules, it, sms.body) }.orEmpty()).distinct()
                     if (destinations.isEmpty()) return@forEach
                     val historyId = System.nanoTime()
                     // An unreadable history must not stop the forward itself.

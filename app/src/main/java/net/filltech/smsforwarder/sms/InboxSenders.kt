@@ -19,7 +19,7 @@ fun recentInboxSenders(ctx: Context, limit: Int = 20): List<InboxSender> {
     return addresses.map { InboxSender(it, if (canReadContacts) contactName(ctx, it) ?: it else it) }
 }
 
-private fun contactName(ctx: Context, address: String): String? {
+fun contactName(ctx: Context, address: String): String? {
     if (address.none { it.isDigit() }) return null
     val uri = Uri.withAppendedPath(ContactsContract.PhoneLookup.CONTENT_FILTER_URI, Uri.encode(address))
     return runCatching {

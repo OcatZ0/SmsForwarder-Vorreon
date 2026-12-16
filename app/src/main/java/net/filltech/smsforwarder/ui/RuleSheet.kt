@@ -56,12 +56,12 @@ import net.filltech.smsforwarder.ui.theme.DiscordColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun RuleSheet(onSave: (Rule) -> Unit, onDismiss: () -> Unit) {
-    var name by remember { mutableStateOf("") }
-    var sender by remember { mutableStateOf("") }
-    var keyword by remember { mutableStateOf("") }
-    var phones by remember { mutableStateOf("") }
-    var isActive by remember { mutableStateOf(true) }
+fun RuleSheet(initial: Rule?, onSave: (Rule) -> Unit, onDismiss: () -> Unit) {
+    var name by remember { mutableStateOf(initial?.name ?: "") }
+    var sender by remember { mutableStateOf(initial?.senderPattern ?: "") }
+    var keyword by remember { mutableStateOf(initial?.bodyKeyword ?: "") }
+    var phones by remember { mutableStateOf(initial?.destinations?.joinToString("\n") ?: "") }
+    var isActive by remember { mutableStateOf(initial?.isActive ?: true) }
     var isSubmitted by remember { mutableStateOf(false) }
     var touched by remember { mutableStateOf(setOf<String>()) }
     fun shows(field: String) = isSubmitted || field in touched
@@ -87,7 +87,7 @@ fun RuleSheet(onSave: (Rule) -> Unit, onDismiss: () -> Unit) {
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = DiscordColors.Panel) {
         Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 32.dp).verticalScroll(rememberScrollState())) {
-            Text("Tambah Aturan", color = DiscordColors.Title, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 24.dp))
+            Text(if (initial == null) "Tambah Aturan" else "Ubah Aturan", color = DiscordColors.Title, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 24.dp))
             LabeledField("Nama", "Nama bebas untuk mengenali aturan ini, misalnya OTP Bank.", Icons.AutoMirrored.Filled.Label, "OTP Bank", name, { name = it; touched = touched + "name" }, nameError)
             LabeledField("Pengirim mengandung", "SMS diteruskan bila nama atau nomor pengirim mengandung teks ini. Huruf besar-kecil tidak dibedakan.", Icons.Filled.Person, "BCA", sender, { sender = it; touched = touched + "sender" }, senderError)
             if (inboxSenders.isNotEmpty()) {
@@ -117,7 +117,7 @@ fun RuleSheet(onSave: (Rule) -> Unit, onDismiss: () -> Unit) {
                 onClick = {
                     isSubmitted = true
                     if (name.isBlank() || sender.isBlank() || phoneLines.isEmpty() || invalidPhones.isNotEmpty()) return@Button
-                    onSave(Rule(0, name.trim(), sender.trim(), keyword.trim(), phoneLines.mapNotNull(::normalizePhone).distinct(), isActive))
+                    onSave(Rule(initial?.id ?: 0, name.trim(), sender.trim(), keyword.trim(), phoneLines.mapNotNull(::normalizePhone).distinct(), isActive))
                 },
                 modifier = Modifier.fillMaxWidth().height(48.dp),
                 shape = ControlShape,

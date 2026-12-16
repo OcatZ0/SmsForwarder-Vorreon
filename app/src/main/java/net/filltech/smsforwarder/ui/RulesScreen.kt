@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -49,6 +50,7 @@ fun RulesScreen() {
     // Read off the main thread so a write (fsync) in the worker never stalls a frame.
     val rules by produceState<List<Rule>?>(null, version) { value = withContext(Dispatchers.IO) { runCatching { Store.rules(ctx) }.getOrDefault(emptyList()) } }
     var isAdding by remember { mutableStateOf(false) }
+    var toEdit by remember { mutableStateOf<Rule?>(null) }
     val scope = rememberCoroutineScope()
     fun save(action: () -> Unit) = scope.launch {
         val isSaved = withContext(Dispatchers.IO) { runCatching(action).isSuccess }
@@ -72,6 +74,9 @@ fun RulesScreen() {
                             color = DiscordColors.Muted, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
                         )
                     }
+                    IconButton(onClick = { toEdit = rule }) {
+                        Icon(Icons.Filled.Edit, contentDescription = "Ubah ${rule.name}", tint = DiscordColors.Muted)
+                    }
                     IconButton(onClick = { toDelete = rule }) {
                         Icon(Icons.Filled.Delete, contentDescription = "Hapus ${rule.name}", tint = DiscordColors.Red)
                     }
@@ -87,7 +92,11 @@ fun RulesScreen() {
         ) { Icon(Icons.Filled.Add, contentDescription = "Tambah aturan") }
     }
 
-    if (isAdding) RuleSheet(onSave = { rule -> save { Store.addRule(ctx, rule) }; isAdding = false }, onDismiss = { isAdding = false })
+    if (isAdding || toEdit != null) RuleSheet(
+        initial = toEdit,
+        onSave = { rule -> save { Store.saveRule(ctx, rule) }; isAdding = false; toEdit = null },
+        onDismiss = { isAdding = false; toEdit = null },
+    )
 
     toDelete?.let { rule ->
         ConfirmDialog(

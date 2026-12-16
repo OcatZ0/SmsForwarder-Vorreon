@@ -50,6 +50,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -100,11 +101,13 @@ fun SettingsScreen() {
     val power = ctx.getSystemService(PowerManager::class.java)
     var isBatteryExempt by remember { mutableStateOf(power.isIgnoringBatteryOptimizations(ctx.packageName)) }
     var hasSmsPermission by remember { mutableStateOf(false) }
+    var lastSms by remember { mutableStateOf("") }
 
     // Both are changed in system screens, so re-read them each time the user comes back.
     LifecycleResumeEffect(Unit) {
         isBatteryExempt = power.isIgnoringBatteryOptimizations(ctx.packageName)
         hasSmsPermission = ctx.checkSelfPermission(Manifest.permission.RECEIVE_SMS) == PackageManager.PERMISSION_GRANTED
+        lastSms = Settings(ctx).lastSms
         onPauseOrDispose {}
     }
 
@@ -127,6 +130,8 @@ fun SettingsScreen() {
                 if (hasSmsPermission) "Aplikasi boleh membaca SMS masuk." else "Izin baca SMS belum diberikan, tidak ada SMS yang diteruskan. Buka info aplikasi, izinkan setelan terbatas jika diminta, lalu beri izin SMS.",
                 color = if (hasSmsPermission) DiscordColors.Green else DiscordColors.Red,
             )
+            Spacer(Modifier.height(8.dp))
+            Text(if (lastSms.isBlank()) "Belum ada SMS masuk yang tertangkap sejak aplikasi dipasang." else "SMS terakhir tertangkap: $lastSms", color = DiscordColors.Muted, fontSize = 13.sp)
             if (!hasSmsPermission) {
                 Spacer(Modifier.height(12.dp))
                 PrimaryButton("Buka info aplikasi", Icons.Filled.Info, {

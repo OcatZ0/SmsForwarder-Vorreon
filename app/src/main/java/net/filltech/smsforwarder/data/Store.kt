@@ -17,8 +17,9 @@ object Store {
 
     @Synchronized fun rules(ctx: Context): List<Rule> = read(ctx, "rules.json", JsonCodec::rulesFromJson)
 
-    @Synchronized fun addRule(ctx: Context, rule: Rule) =
-        writeRules(ctx, rules(ctx) + rule.copy(id = System.currentTimeMillis()))
+    @Synchronized fun saveRule(ctx: Context, rule: Rule) =
+        if (rule.id == 0L) writeRules(ctx, rules(ctx) + rule.copy(id = System.currentTimeMillis()))
+        else writeRules(ctx, rules(ctx).map { if (it.id == rule.id) rule else it })
 
     @Synchronized fun deleteRule(ctx: Context, id: Long) = writeRules(ctx, rules(ctx).filter { it.id != id })
 
