@@ -17,7 +17,9 @@ object RelayClient {
             conn.setRequestProperty("Content-Type", "application/json")
             conn.setRequestProperty("Authorization", "Bearer ${settings.token}")
             conn.outputStream.use { it.write(JSONObject().put("phone", phone).put("message", message).toString().toByteArray()) }
-            conn.responseCode
+            val code = conn.responseCode
+            // 400 also means "session not ready" (worth retrying), but a number without WhatsApp never succeeds.
+            if (code == 400 && conn.errorStream?.bufferedReader()?.use { it.readText() }?.contains("tidak terdaftar") == true) 422 else code
         } finally {
             conn.disconnect()
         }
